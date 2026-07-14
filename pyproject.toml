@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "saucedemo-e2e"
+version = "1.0.0"
+description = "Playwright(Python) + pytest 기반 SauceDemo E2E 테스트 자동화 (Page Object Model)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Daehun Oh", email = "dheogns1222@gmail.com" }]
+keywords = ["playwright", "pytest", "e2e", "qa", "test-automation", "page-object-model"]
+classifiers = [
+    "Programming Language :: Python :: 3.10",
+    "Framework :: Pytest",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = [
+    "playwright>=1.40",
+    "pytest>=7.4",
+    "pytest-playwright>=0.4.3",
+    "pytest-html>=4.1",
+]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.4"]
+
+[project.urls]
+Repository = "https://github.com/dheogns1222-sketch/qa-e2e-playwright"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ---------------------------------------------------------------------------
+# pytest 설정
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+base_url = "https://www.saucedemo.com"
+addopts = "--strict-markers -ra"
+markers = [
+    "smoke: 핵심 비즈니스 플로우 최소 검증 (CI에서 push마다 실행)",
+    "regression: 경계값·부정 케이스 포함 전체 회귀 스위트",
+]
+
+# ---------------------------------------------------------------------------
+# ruff 설정
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "SIM", # flake8-simplify
+]
+
+[tool.ruff.lint.per-file-ignores]
+# 테스트에서는 assert 사용이 정상이며, 픽스처 주입 패턴상 인자 미사용 허용
+"tests/*" = ["B011"]

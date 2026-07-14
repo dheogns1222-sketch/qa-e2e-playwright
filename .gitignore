@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# 테스트 산출물
+reports/
+.pytest_cache/
+test-results/
+playwright-report/
+
+# 커버리지
+.coverage
+htmlcov/
+
+# 도구 캐시
+.ruff_cache/
+.mypy_cache/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
