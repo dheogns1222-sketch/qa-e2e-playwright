@@ -23,6 +23,24 @@ jobs:
       - name: Run ruff
         run: ruff check .
 
+  unit:
+    name: Unit tests (no browser)
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Install package and test dependencies
+        run: pip install -e .
+
+      - name: Run browser-free unit tests (utils/helpers.py)
+        run: pytest tests/test_helpers.py -v
+
   smoke:
     name: Smoke tests (chromium)
     runs-on: ubuntu-latest

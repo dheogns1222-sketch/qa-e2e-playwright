@@ -13,7 +13,6 @@ from typing import Any
 
 import pytest
 from playwright.sync_api import Page
-
 from saucedemo_e2e.data.users import STANDARD_USER
 from saucedemo_e2e.pages import CartPage, CheckoutPage, InventoryPage, LoginPage
 

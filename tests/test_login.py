@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import pytest
 from playwright.sync_api import expect
-
 from saucedemo_e2e.data.users import (
     ERROR_BAD_CREDENTIALS,
     ERROR_LOCKED_OUT,
