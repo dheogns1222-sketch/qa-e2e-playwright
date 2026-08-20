@@ -1,183 +1,120 @@
 # qa-e2e-playwright
 
-> E2E test automation portfolio for SauceDemo, built with Playwright (Python), pytest, and the Page Object Model.
+수동 QA 2년 동안 릴리스마다 손으로 반복하던 회귀 테스트를 자동화한 저장소다. 대상은 공개 데모 쇼핑몰 [SauceDemo](https://www.saucedemo.com), 도구는 Playwright(Python) + pytest, 구조는 Page Object Model이다.
 
 [![CI](https://github.com/dheogns1222-sketch/qa-e2e-playwright/actions/workflows/ci.yml/badge.svg)](https://github.com/dheogns1222-sketch/qa-e2e-playwright/actions/workflows/ci.yml)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Playwright](https://img.shields.io/badge/playwright-python-2EAD33)](https://playwright.dev/python/)
 
-공개 데모 쇼핑몰 [SauceDemo](https://www.saucedemo.com)를 대상으로 한 **Playwright(Python) 기반 E2E 테스트 자동화** 프로젝트입니다.
-로그인 → 상품 탐색 → 장바구니 → 체크아웃 전 구간을 25개 테스트 케이스로 검증하며,
-모든 테스트에 **검증 의도와 테스트 설계 기법(동치분할·경계값·상태전이)** 을 docstring으로 명시했습니다.
+## 실행 로그
 
----
+로그인, 상품 정렬, 장바구니, 체크아웃 3단계를 전부 실브라우저(Chromium)로 실행한 결과다. 아래는 지어낸 출력이 아니라 이 저장소 루트에서 직접 돌린 커맨드와 그대로 캡처한 터미널 출력이다.
 
-## 왜 만들었나 — 수동 QA의 pain point
+```text
+$ python -m pytest --browser chromium -v
+collecting ... collected 45 items
 
-2년간 수동 QA로 일하며 매 배포마다 같은 문제를 반복했습니다.
+tests/test_cart.py::test_added_item_appears_in_cart[chromium] PASSED
+tests/test_cart.py::test_multiple_items_all_listed[chromium] PASSED
+tests/test_cart.py::test_remove_item_from_cart_page[chromium] PASSED
+tests/test_cart.py::test_remove_last_item_empties_cart[chromium] PASSED
+tests/test_cart.py::test_cart_persists_across_navigation[chromium] PASSED
+tests/test_checkout_e2e.py::test_full_checkout_flow[chromium] PASSED
+tests/test_checkout_e2e.py::test_order_summary_total_is_consistent[chromium] PASSED
+tests/test_checkout_e2e.py::test_checkout_requires_all_shipping_fields[chromium-empty-first-name] PASSED
+tests/test_checkout_e2e.py::test_cancel_returns_to_cart_with_items_kept[chromium] PASSED
+tests/test_checkout_e2e.py::test_empty_cart_checkout_is_not_blocked_known_gap[chromium] PASSED
+...
+tests/test_login.py::test_login_empty_password_shows_required_error[chromium] PASSED
+tests/test_inventory.py::test_sort_orders_products_correctly[chromium-price-high-to-low] PASSED
 
-- **회귀 테스트의 병목**: 릴리스마다 같은 시나리오 수십 개를 손으로 다시 밟느라, 정작 새 기능의 탐색적 테스트에 쓸 시간이 부족했습니다.
-- **재현 증거의 부재**: "저는 됐는데요"를 넘어서려면 실패 시점의 화면·상태 증거가 필요한데, 수동 테스트는 캡처를 놓치면 끝이었습니다.
-- **검증 기준의 휘발**: 케이스 문서와 실제 확인 행위가 분리되어 있어, 문서가 낡으면 무엇을 검증했는지 아무도 몰랐습니다.
-
-이 저장소는 그 세 가지를 코드로 해결하는 연습입니다. **반복 시나리오는 CI가 매 push마다 돌리고**, **실패하면 스크린샷이 자동으로 남고**, **검증 기준은 테스트 코드 자체가 명세**가 됩니다. 수동 QA에서 쌓은 케이스 설계 감각(동치분할·경계값·상태전이)을 그대로 자동화 코드에 옮기는 것이 목표였습니다.
-
-## 아키텍처 — Page Object Model
-
-테스트 코드에는 셀렉터가 등장하지 않습니다. UI 변경 시 Page Object만 수정하면 되도록 관심사를 분리했습니다.
-
-```mermaid
-flowchart TB
-    subgraph tests["tests/ — 시나리오 (무엇을 검증하나)"]
-        TL[test_login.py]
-        TI[test_inventory.py]
-        TC[test_cart.py]
-        TE[test_checkout_e2e.py]
-        CF[conftest.py<br/>fixture · 실패 스크린샷]
-    end
-
-    subgraph pom["src/saucedemo_e2e/pages/ — Page Object (어떻게 조작하나)"]
-        BP[BasePage<br/>공통 헤더·이동]
-        LP[LoginPage]
-        IP[InventoryPage]
-        CP[CartPage]
-        KP[CheckoutPage]
-        BP --> LP & IP & CP & KP
-    end
-
-    subgraph support["지원 계층"]
-        DATA["data/users.py<br/>계정·에러 메시지 기대값"]
-        UTIL["utils/helpers.py<br/>가격 파싱·정렬 검증"]
-    end
-
-    TL --> LP
-    TI --> IP
-    TC --> IP & CP
-    TE --> IP & CP & KP
-    CF -.page fixture.-> pom
-    pom --> UTIL
-    tests --> DATA
-    pom ==>|Playwright sync API| SITE[(saucedemo.com)]
+============================= 45 passed in 14.71s ==============================
 ```
 
-### 디렉터리 구조
+45개 중 4개는 `smoke`, 21개는 `regression`, 나머지 20개는 브라우저 없이 도는 순수 함수 단위 테스트다(`test_helpers.py`). 마커별로 따로 실행한 결과도 실제로 남긴다.
 
-```
-qa-e2e-playwright/
-├── src/saucedemo_e2e/
-│   ├── pages/          # Page Object (base/login/inventory/cart/checkout)
-│   ├── data/users.py   # 테스트 계정·배송정보·에러 메시지 기대값
-│   └── utils/helpers.py# 가격 파싱, 정렬 불변식 검사 (순수 함수)
-├── tests/
-│   ├── conftest.py     # 컨텍스트 fixture, 실패 시 스크린샷 자동 저장
-│   ├── test_login.py
-│   ├── test_inventory.py
-│   ├── test_cart.py
-│   └── test_checkout_e2e.py
-├── .github/workflows/ci.yml
-└── pyproject.toml      # 의존성 + pytest + ruff 설정 단일화
+```text
+$ python -m pytest -m smoke --browser chromium
+collected 45 items / 41 deselected / 4 selected
+====================== 4 passed, 41 deselected in 2.53s =======================
+
+$ python -m pytest tests/test_helpers.py -v
+collected 20 items
+============================= 20 passed in 1.81s ==============================
+
+$ ruff check .
+All checks passed!
 ```
 
-## 테스트 설계
+CI에서는 `lint → unit → smoke` 순으로 이 세 명령이 그대로 돈다(`.github/workflows/ci.yml`).
 
-25개 케이스 전부에 한국어 docstring으로 **검증 의도 + 사용한 설계 기법**을 남겼습니다.
+## 무엇을 검증하나 — Page Object Model
 
-| 설계 기법 | 적용 예 |
-|---|---|
-| 동치분할 | 로그인 입력 도메인을 유효/잠김/불일치/미등록 4개 클래스로 분할, 정렬 옵션 4종 parametrize |
-| 경계값 분석 | 빈 아이디·빈 비밀번호(0자), 장바구니 1→0개, 상품 0개 카트 체크아웃 |
-| 상태전이 | 미인증→인증, 배지 0→1→2→1, cart→step-one→step-two→complete 전이와 취소(역방향) |
-| 결함 문서화 | 빈 카트 체크아웃이 차단되지 않는 SauceDemo의 알려진 명세 공백을 테스트로 고정 |
+테스트 파일에는 CSS 셀렉터가 한 줄도 없다. 로그인 폼, 상품 목록, 장바구니, 체크아웃 3단계를 각각 `LoginPage` / `InventoryPage` / `CartPage` / `CheckoutPage` 객체로 감싸고, 공통 헤더(장바구니 아이콘·배지)만 `BasePage`에 둔다.
 
-## 로컬 실행 가이드
+```
+src/saucedemo_e2e/
+├── pages/       BasePage, LoginPage, InventoryPage, CartPage, CheckoutPage
+├── data/        테스트 계정, 배송정보, 에러 메시지 기대값
+└── utils/       parse_price, slugify_product_name, is_sorted (순수 함수)
+tests/
+├── conftest.py  page/context 픽스처, 실패 시 스크린샷 자동 저장
+├── test_login.py / test_inventory.py / test_cart.py / test_checkout_e2e.py
+└── test_helpers.py   브라우저 없이 도는 유틸 단위 테스트
+```
+
+Page Object로 나눈 이유는 하나다. SauceDemo의 버튼 하나가 `data-test` 속성을 바꾸면, 셀렉터가 테스트 코드 곳곳에 흩어져 있을 때는 실패한 테스트 25개를 다 열어봐야 원인을 찾는다. Page Object로 모으면 고칠 곳이 한 파일로 줄어든다. `utils/helpers.py`의 `parse_price` 같은 함수를 페이지 객체 밖으로 뺀 것도 같은 이유다. 브라우저 없이 `test_helpers.py`만으로 20개 케이스를 1.81초에 검증할 수 있어, CI의 `unit` 잡은 브라우저 설치 없이 먼저 돈다.
+
+## smoke / regression을 나눈 이유
+
+`smoke`는 로그인 성공, 상품 목록 조회, 장바구니 담기, 체크아웃 완료까지 4개뿐이다. 이 4개가 깨지면 나머지는 볼 필요도 없는 핵심 플로우라서 push마다 돈다. `regression`은 잠긴 계정, 빈 아이디, 정렬 4종, 배송 정보 누락 같은 경계값·부정 케이스 21개를 담는다. push마다 21개를 다 돌리면 CI가 느려지고, 매번 도는 테스트가 늘수록 어느 실패가 진짜 회귀인지 찾는 시간도 늘어난다. 그래서 smoke만 CI 게이트로 걸고 regression은 필요할 때 수동으로 돌린다.
+
+## 로컬 실행
 
 ```bash
-# 1. 가상환경 생성 (권장)
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-
-# 2. 패키지 + 테스트 의존성 설치
 pip install -e .
-
-# 3. 브라우저 바이너리 설치 (최초 1회)
-playwright install chromium
+playwright install chromium      # 최초 1회
 ```
-
-### 실행 명령
 
 | 목적 | 명령 |
 |---|---|
-| 스모크만 (핵심 플로우, ~1분) | `pytest -m smoke` |
+| 스모크만 | `pytest -m smoke` |
 | 회귀 전체 | `pytest -m regression` |
+| 브라우저 없는 단위 테스트만 | `pytest tests/test_helpers.py` |
 | 전체 스위트 | `pytest` |
-| HTML 리포트 생성 | `pytest --html=reports/report.html --self-contained-html` |
 | 브라우저 창 띄워서 관찰 | `pytest -m smoke --headed --slowmo 500` |
-| 특정 파일만 | `pytest tests/test_checkout_e2e.py` |
+| HTML 리포트 생성 | `pytest --html=reports/report.html --self-contained-html` |
 
-### 예시 출력
+## sleep을 쓰지 않는 이유
 
-```text
-$ pytest -m smoke --browser chromium
-tests/test_login.py::test_login_success_standard_user[chromium] PASSED
-tests/test_inventory.py::test_inventory_shows_all_products[chromium] PASSED
-tests/test_cart.py::test_added_item_appears_in_cart[chromium] PASSED
-tests/test_checkout_e2e.py::test_full_checkout_flow[chromium] PASSED
-==================== 4 passed in 21.39s ====================
-```
-
-## CI 파이프라인
-
-`.github/workflows/ci.yml` — push/PR마다 자동 실행됩니다.
-
-1. **lint**: `ruff check .` 로 코드 스타일·버그 패턴 검사
-2. **smoke**: chromium에서 `-m smoke` 실행
-3. **artifact 업로드**: pytest-html 리포트(항상) + 실패 스크린샷(실패 시)
-
-실패한 테스트의 전체 페이지 스크린샷은 `tests/conftest.py`의 hookwrapper가 자동 저장합니다. CI Artifacts 탭에서 내려받아 실패 시점 화면을 바로 확인할 수 있습니다.
-
-## 트러블슈팅 — 대기 전략
-
-### `time.sleep()`을 쓰지 않는 이유
-
-초기에 흔히 하는 실수는 화면 전환을 `sleep(2)`으로 기다리는 것입니다. 이 방식은 두 가지로 망가집니다.
-
-- 네트워크가 느린 날엔 2초로 부족해 **flaky 실패**가 나고,
-- 빠른 날엔 매 테스트마다 불필요하게 2초를 낭비해 **스위트가 느려집니다**.
-
-이 프로젝트는 Playwright의 **auto-wait** 에 대기를 전부 위임합니다.
+화면 전환을 `time.sleep(2)`로 기다리면 두 가지로 망가진다. 네트워크가 느린 날엔 2초로 부족해 flaky하게 실패하고, 빠른 날엔 매번 2초씩 낭비해 스위트가 느려진다.
 
 ```python
-# 나쁜 예 — 고정 대기. 이 저장소에는 sleep이 한 줄도 없다.
+# 이 저장소에는 없는 코드
 time.sleep(2)
 assert page.locator(".complete-header").inner_text() == "Thank you for your order!"
 
-# 좋은 예 — expect는 조건이 충족될 때까지 재시도하고, 충족 즉시 통과한다.
+# 실제로 쓰는 방식 — 조건이 충족될 때까지 폴링하고, 충족 즉시 통과한다
 expect(page.locator(".complete-header")).to_have_text("Thank you for your order!")
 ```
 
-- `locator.click()` / `fill()` 은 요소가 attached·visible·enabled·stable 상태가 될 때까지 자동으로 기다린 뒤 동작합니다.
-- `expect(...)` 단언은 타임아웃 내에서 폴링하므로, "요소가 아직 안 떴다"는 타이밍 문제와 "정말 안 뜬다"는 결함을 자연스럽게 구분해 줍니다.
-- 상태 소멸 검증은 `not_to_be_attached()` 를 사용합니다 — 빈 장바구니에서 배지가 DOM에서 사라지는 것까지 auto-wait로 검증할 수 있습니다.
+`locator.click()` / `fill()`은 요소가 attached, visible, enabled, stable 상태가 될 때까지 자동으로 기다린 뒤 동작한다. `expect()` 단언도 타임아웃 안에서 재시도하므로, "아직 안 떴다"는 타이밍 문제와 "정말 안 뜬다"는 결함을 구분해 준다. 빈 장바구니에서 배지가 DOM에서 완전히 사라지는 것까지 확인할 때는 `not_to_be_attached()`를 쓴다.
 
-### 자주 만나는 문제
+## 이 저장소가 안 하는 것
 
-| 증상 | 원인 · 해결 |
-|---|---|
-| `Executable doesn't exist` | 브라우저 미설치 — `playwright install chromium` 실행 |
-| `Timeout 30000ms exceeded` | 셀렉터 오타이거나 대상 사이트 변경 — `pytest --headed` 로 화면을 직접 확인 |
-| 로케일에 따라 실패 | 컨텍스트가 `locale="en-US"` 로 고정되어 있는지 확인 (`conftest.py`) |
-| CI에서만 실패 | Artifacts의 실패 스크린샷과 HTML 리포트를 먼저 확인 |
+- regression 21개는 CI 게이트가 아니다. `ci.yml`은 lint, unit(`test_helpers.py`), smoke(4개)만 push마다 돌린다. regression은 로컬이나 `workflow_dispatch`로 수동 실행해야 한다.
+- CI는 Chromium 한 종류만 돈다. Firefox, WebKit은 `--browser` 옵션으로 로컬에서 돌릴 수는 있지만 크로스 브라우저 검증이 CI에 걸려 있지는 않다.
+- `saucedemo.com`이 응답하지 않거나 마크업을 바꾸면 이 테스트도 같이 실패한다. API 모킹이나 자체 서버는 없다.
+- `pytest-xdist` 없이 순차 실행이다. 케이스가 늘면 스위트 시간도 그대로 늘어난다.
+- 성능, 접근성 검증은 다루지 않는다. 기능 플로우가 맞는지만 본다.
 
 ## 기술 스택
 
-- Python 3.10+ / Playwright (sync API) / pytest / pytest-playwright / pytest-html
-- ruff (lint) · GitHub Actions (CI) · pyproject.toml 단일 설정
+Python 3.10 · Playwright(sync API) 1.61 · pytest 9.1 · pytest-playwright 0.8 · pytest-html 4.2 · ruff 0.15 · GitHub Actions
 
 ## Author
 
-**Daehun Oh** — 수동 QA 2년, 자동화 전환 중
-📧 dheogns1222@gmail.com · GitHub [@dheogns1222-sketch](https://github.com/dheogns1222-sketch)
+**Daehun Oh** — 수동 QA 2년, 자동화 전환 중. GitHub [@dheogns1222-sketch](https://github.com/dheogns1222-sketch)
 
 ## License
 
