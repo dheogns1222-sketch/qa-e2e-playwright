@@ -18,14 +18,14 @@ classifiers = [
     "Topic :: Software Development :: Testing",
 ]
 dependencies = [
-    "playwright>=1.40",
-    "pytest>=7.4",
-    "pytest-playwright>=0.4.3",
-    "pytest-html>=4.1",
+    "playwright==1.61.0",
+    "pytest==9.1.1",
+    "pytest-playwright==0.8.0",
+    "pytest-html==4.2.0",
 ]
 
 [project.optional-dependencies]
-dev = ["ruff>=0.4"]
+dev = ["ruff==0.15.21"]
 
 [project.urls]
 Repository = "https://github.com/dheogns1222-sketch/qa-e2e-playwright"
