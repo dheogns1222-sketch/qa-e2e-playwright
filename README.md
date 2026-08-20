@@ -50,16 +50,7 @@ CI에서는 `lint → unit → smoke` 순으로 이 세 명령이 그대로 돈�
 
 테스트 파일에는 CSS 셀렉터가 한 줄도 없다. 로그인 폼, 상품 목록, 장바구니, 체크아웃 3단계를 각각 `LoginPage` / `InventoryPage` / `CartPage` / `CheckoutPage` 객체로 감싸고, 공통 헤더(장바구니 아이콘·배지)만 `BasePage`에 둔다.
 
-```
-src/saucedemo_e2e/
-├── pages/       BasePage, LoginPage, InventoryPage, CartPage, CheckoutPage
-├── data/        테스트 계정, 배송정보, 에러 메시지 기대값
-└── utils/       parse_price, slugify_product_name, is_sorted (순수 함수)
-tests/
-├── conftest.py  page/context 픽스처, 실패 시 스크린샷 자동 저장
-├── test_login.py / test_inventory.py / test_cart.py / test_checkout_e2e.py
-└── test_helpers.py   브라우저 없이 도는 유틸 단위 테스트
-```
+`src/saucedemo_e2e/pages/`에 `BasePage`, `LoginPage`, `InventoryPage`, `CartPage`, `CheckoutPage` 다섯 개 객체가 있고, 순수 함수(`parse_price`, `slugify_product_name`, `is_sorted`)는 `utils/`로 따로 뺐다. 테스트 쪽은 `conftest.py`가 page/context 픽스처와 실패 시 스크린샷 저장을 맡고, `test_helpers.py`가 브라우저 없이 도는 유틸 단위 테스트를 담당한다.
 
 Page Object로 나눈 이유는 하나다. SauceDemo의 버튼 하나가 `data-test` 속성을 바꾸면, 셀렉터가 테스트 코드 곳곳에 흩어져 있을 때는 실패한 테스트 25개를 다 열어봐야 원인을 찾는다. Page Object로 모으면 고칠 곳이 한 파일로 줄어든다. `utils/helpers.py`의 `parse_price` 같은 함수를 페이지 객체 밖으로 뺀 것도 같은 이유다. 브라우저 없이 `test_helpers.py`만으로 20개 케이스를 1.81초에 검증할 수 있어, CI의 `unit` 잡은 브라우저 설치 없이 먼저 돈다.
 
