@@ -65,6 +65,10 @@ select = [
     "SIM", # flake8-simplify
 ]
 
+[tool.ruff.lint.isort]
+# 1차/3차 분류를 추론에 맡기면 환경마다 판정이 갈린다. 선언해서 고정한다.
+known-first-party = ["saucedemo_e2e"]
+
 [tool.ruff.lint.per-file-ignores]
 # 테스트에서는 assert 사용이 정상이며, 픽스처 주입 패턴상 인자 미사용 허용
 "tests/*" = ["B011"]

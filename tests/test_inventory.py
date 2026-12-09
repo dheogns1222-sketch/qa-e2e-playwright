@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 from playwright.sync_api import expect
+
 from saucedemo_e2e.pages import InventoryPage
 from saucedemo_e2e.utils.helpers import is_sorted
 

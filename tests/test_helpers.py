@@ -9,6 +9,7 @@ parse_price/slugify_product_name은 실제로 어디서도 직접 단위 테스�
 from __future__ import annotations
 
 import pytest
+
 from saucedemo_e2e.utils.helpers import is_sorted, parse_price, slugify_product_name
 
 
