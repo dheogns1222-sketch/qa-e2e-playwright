@@ -48,11 +48,18 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):
 
 
 @pytest.fixture(autouse=True)
-def screenshot_on_failure(request: pytest.FixtureRequest, page: Page):
-    """테스트 본문(call)이 실패하면 전체 페이지 스크린샷을 저장한다."""
+def screenshot_on_failure(request: pytest.FixtureRequest):
+    """테스트 본문(call)이 실패하면 전체 페이지 스크린샷을 저장한다.
+
+    page를 인자로 받지 않는다. autouse라 모든 테스트에 붙는데, 인자로 받으면
+    브라우저가 필요 없는 단위 테스트까지 브라우저를 띄우다 실패한다.
+    """
     yield
+    if "page" not in request.fixturenames:
+        return
     rep_call = getattr(request.node, "rep_call", None)
     if rep_call is not None and rep_call.failed:
+        page = request.getfixturevalue("page")
         SCREENSHOT_DIR.mkdir(parents=True, exist_ok=True)
         safe_name = request.node.name.replace("[", "_").replace("]", "").replace("/", "_")
         target = SCREENSHOT_DIR / f"{safe_name}.png"
